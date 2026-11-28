@@ -25,6 +25,7 @@ footer{display:flex;align-items:center;gap:12px;min-width:0;padding:8px clamp(8p
 .read #inspector,.read #settings,.read footer{display:none}.read .row{zoom:1}.read #desk{background:white}
 @media(max-width:730px){main{grid-template-columns:57px minmax(0,1fr)}aside{padding:8px 4px}#inspector{position:absolute;z-index:8;right:8px;top:0;width:min(185px,50vw);margin:8px 0 0}#desk{padding:47px 18px 18px}.cut-count,.zoom{display:none}header{gap:5px}h1{font-size:16px}header>div{gap:4px}header button,#settings summary{font-size:12px;padding:7px 5px}}
 .asset-group{display:grid;gap:3px;border-top:1px solid var(--line);padding:5px 0}.asset-variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.asset-variants .tile{min-height:26px;padding:2px;gap:0}.asset-upload{font-size:10px;padding:4px 0}.asset-image{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}.item-art .flipped{transform:scaleX(-1)}.layer-button .asset-image{width:22px;height:22px;flex:none}.tile .asset-image{width:100%;height:26px}.asset-feedback{font-size:10px;overflow-wrap:anywhere;color:var(--muted);margin:2px 0}
+.asset-thumb{position:relative;min-width:0}.asset-thumb .tile{width:100%}.asset-delete{position:absolute;right:-2px;top:-4px;width:17px;height:17px;padding:0;display:grid;place-items:center;font-size:12px;line-height:1;background:white;z-index:1}.asset-delete:hover{background:#fff0f0;color:#9c2626}
 </style>
 <header><h1>웹툰 스튜디오</h1><div><details id="settings"><summary>설정</summary><div class="settings-popover"><label for="fonts">글꼴 파일</label><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p><p>인물과 말풍선을 더블클릭하면 맨 앞으로 와요. ↔는 좌우반전, ⟳는 회전 손잡이예요.</p></div></details><button id="add" type="button">+ 컷 추가</button><button id="mode" type="button">감상 모드</button></div></header>
 <main><aside aria-label="재료함"><div class="palette" id="palette"></div><p class="asset-feedback" id="assetFeedback" role="status"></p></aside>
@@ -258,7 +259,30 @@ const variantLists=new Map();
 function registerAsset(record){
   const asset={...record,url:URL.createObjectURL(record.file)};
   assets.set(record.id,asset);
-  variantLists.get(record.kind)?.append(assetTile(record.kind,asset));
+  if(record.hidden)return;
+  const thumb=document.createElement('div');thumb.className='asset-thumb';
+  const remove=button('×','asset-delete',async()=>{
+    remove.disabled=true;
+    try{
+      const db=await assetDB;
+      await new Promise((resolve,reject)=>{
+        const transaction=db.transaction('images','readwrite');
+        transaction.objectStore('images').put({...record,hidden:true});
+        transaction.oncomplete=resolve;
+        transaction.onabort=()=>reject(transaction.error);
+      });
+      if(pending?.assetId===asset.id)choose(null);
+      thumb.remove();
+      document.querySelector('#assetFeedback').textContent='재료함에서 삭제했어요.';
+    }catch{
+      remove.disabled=false;
+      document.querySelector('#assetFeedback').textContent='이미지를 삭제할 수 없어요.';
+    }
+  });
+  remove.setAttribute('aria-label',record.name+' 재료함에서 삭제');
+  remove.title='재료함에서 삭제';
+  thumb.append(assetTile(record.kind,asset),remove);
+  variantLists.get(record.kind)?.append(thumb);
 }
 for(const [kind,label] of Object.entries(names)){
   if(kind==='bubble'){palette.append(assetTile(kind));continue;}
