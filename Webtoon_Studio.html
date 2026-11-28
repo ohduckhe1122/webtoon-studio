@@ -6,10 +6,30 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 main{display:grid;grid-template-columns:clamp(116px,24vw,240px) minmax(0,1fr);min-height:0}aside{background:#fafbf7;padding:12px;overflow:auto;border-right:1px solid #cbd4cc}p{font-size:13px;line-height:1.55}.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}.tile{display:grid;justify-items:center;gap:5px;touch-action:none}.tile svg{width:48px;height:48px}
 #desk{overflow:auto;scrollbar-gutter:stable;padding:22px;position:relative}.stack{width:max-content;min-width:100%;display:grid;justify-items:center;gap:30px}.row{display:grid;gap:5px}.tools{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.panel{position:relative;background:white;border:1px solid #27332b;touch-action:pan-y}.panel-layers,.item-layer{position:absolute;inset:0;z-index:0;pointer-events:none}.figure-layer{overflow:clip}.item-layer .item{pointer-events:auto}.item{position:absolute;touch-action:none;cursor:move}.item svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.selected{outline:2px solid #0e876a}.handle{position:absolute;bottom:-6px;right:-6px;width:15px;height:15px;padding:0;background:#0e876a;border:2px solid white;cursor:nwse-resize;touch-action:none;z-index:4}.item svg.flipped{transform:scaleX(-1)}.flip-handle{top:3px;left:3px;bottom:auto;right:auto;width:24px;height:24px;color:white;font-size:16px;line-height:20px;cursor:ew-resize}.flip-handle:hover{background:#096a53}.item-art{position:absolute;inset:0}.rotate-handle{bottom:3px;left:3px;right:auto;width:22px;height:22px;color:white;font-size:16px;line-height:18px;cursor:ew-resize}.rotate-handle:hover{background:#096a53}.grip{cursor:grab;touch-action:none}.dragging{opacity:.4}.target{outline:3px solid #d18a29}
 .speech{position:absolute;inset:13% 14% 23%;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;text-align:center;line-height:1.15;font-family:ComicLatin,ComicKorean,Helvetica,Paperlogy,"Malgun Gothic",Arial,sans-serif;align-content:center;cursor:text}.speech[contenteditable=true]{overflow:auto;align-content:start;outline:1px dashed #0e876a;touch-action:pan-y}.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.75;width:62px;height:62px}.read main{grid-template-columns:1fr}.read aside,.read .tools,.read .handle,.read #addBottom{display:none}.read .selected{outline:none}.read .stack{gap:58px}.read .item,.read .speech{cursor:default}
+
+:root{--ink:#242629;--muted:#646971;--line:#e5e7eb;--accent:#23664d;--wash:#edf6f1}
+body{background:#fff;color:var(--ink);font:14px system-ui,sans-serif;grid-template-rows:auto minmax(0,1fr) auto}
+header{min-height:60px;padding:10px clamp(12px,3vw,34px);background:#fff;color:var(--ink);border-bottom:1px solid var(--line);flex-wrap:nowrap}
+h1{font-size:19px;font-weight:750;letter-spacing:-.06em;white-space:nowrap}header>div{display:flex;align-items:center;gap:8px}
+button{border-color:var(--line);color:var(--ink);border-radius:8px}button:hover,button[aria-pressed=true]{background:var(--wash);border-color:#bfd5c8}button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+#mode{color:var(--accent);font-weight:650;background:var(--wash);border-color:#d3e7dc;white-space:nowrap}
+main{grid-template-columns:80px minmax(0,1fr) 220px;position:relative;background:#fafafa}
+aside{padding:12px 8px;background:white;border-color:var(--line);min-width:0}
+.palette{grid-template-columns:1fr;gap:6px}.tile{padding:8px 1px;border-color:transparent;gap:3px;font-size:11px;min-height:57px}.tile svg{width:31px;height:31px}
+#desk{padding:24px clamp(20px,5vw,78px);background:#fafafa}
+.stack{gap:24px;--zoom:1}.row{zoom:var(--zoom);gap:8px}.panel{border-color:#313438;box-shadow:0 2px 7px #20242b0d}.tools button{border-color:transparent;background:transparent;color:var(--muted);padding:4px 7px}.tools button:hover{background:var(--wash);color:var(--accent)}.grip{font-weight:650}
+#inspector{align-self:start;max-height:calc(100% - 28px);overflow:auto;margin:14px 14px 0 0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 18px #20242b08}
+#inspector summary{padding:12px;font-weight:700;cursor:pointer}.layer-list{display:grid;gap:3px;padding:0 7px 8px}.layer-button{display:flex;align-items:center;gap:7px;text-align:left;padding:6px 8px;border-color:transparent;min-width:0}.layer-button svg{width:22px;height:22px;flex:none}.layer-button .label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.layer-empty{color:var(--muted);padding:3px 6px;margin:0}.inspector-footer{padding:8px;border-top:1px solid var(--line)}#remove{width:100%}
+#settings{position:relative}#settings summary{list-style:none;cursor:pointer;padding:7px 10px;border:1px solid var(--line);border-radius:8px;white-space:nowrap}.settings-popover{position:absolute;right:0;top:calc(100% + 8px);width:min(290px,85vw);padding:12px;z-index:30;background:white;border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 22px #20242b20}.settings-popover p{margin:8px 0 0;color:var(--muted)}
+footer{display:flex;align-items:center;gap:12px;min-width:0;padding:8px clamp(8px,2vw,24px);border-top:1px solid var(--line);background:white}.cut-count{white-space:nowrap;color:var(--muted);font-size:12px}.film{display:flex;align-items:center;gap:8px;overflow:auto;min-width:0;flex:1;padding:3px}.film-cut{width:88px;flex:none;display:grid;justify-items:center;gap:2px;padding:3px;font-size:11px;color:var(--muted)}.film-cut[aria-current=true]{border-color:var(--accent);background:var(--wash);color:var(--accent)}.mini-frame{width:78px;height:44px;display:grid;place-items:center;overflow:hidden;pointer-events:none}.mini-panel{position:relative;background:#fff;border:1px solid #313438;overflow:hidden;pointer-events:none}.mini-scene{position:absolute;inset:0 auto auto 0;transform-origin:top left}.film-add{flex:none;white-space:nowrap;font-size:12px}.zoom{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:12px;white-space:nowrap}.zoom input{width:76px;accent-color:var(--accent)}.zoom output{min-width:33px}
+.read #inspector,.read #settings,.read footer{display:none}.read .row{zoom:1}.read #desk{background:white}
+@media(max-width:730px){main{grid-template-columns:57px minmax(0,1fr)}aside{padding:8px 4px}#inspector{position:absolute;z-index:8;right:8px;top:0;width:min(185px,50vw);margin:8px 0 0}#desk{padding:47px 18px 18px}.cut-count,.zoom{display:none}header{gap:5px}h1{font-size:16px}header>div{gap:4px}header button,#settings summary{font-size:12px;padding:7px 5px}}
 </style>
-<header><h1>웹툰 컷 편집기</h1><div><button id="add">+ 컷 추가</button> <button id="mode">감상 모드</button></div></header>
-<main><aside><h2>재료함</h2><div class="palette" id="palette"></div><p>재료를 컷으로 끌거나, 재료를 누른 뒤 컷을 클릭하세요. 인물이나 말풍선을 더블클릭하면 맨 앞으로 와요.</p><p>말풍선은 더블클릭해서 입력해요. 선택 후 모서리 손잡이를 끌면 크기가 바뀌고, ↔ 손잡이를 옆으로 끌면 좌우반전되고, ⟳ 손잡이를 옆으로 끌면 회전해요.</p><button id="remove" disabled>선택한 재료 삭제</button><h2>글꼴</h2><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p></aside>
-<section id="desk" aria-label="세로 컷 작업 공간"><div class="stack" id="stack"></div></section></main>
+<header><h1>웹툰 스튜디오</h1><div><details id="settings"><summary>설정</summary><div class="settings-popover"><label for="fonts">글꼴 파일</label><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p><p>인물과 말풍선을 더블클릭하면 맨 앞으로 와요. ↔는 좌우반전, ⟳는 회전 손잡이예요.</p></div></details><button id="add" type="button">+ 컷 추가</button><button id="mode" type="button">감상 모드</button></div></header>
+<main><aside aria-label="재료함"><div class="palette" id="palette"></div></aside>
+<section id="desk" aria-label="세로 컷 작업 공간"><div class="stack" id="stack"></div></section>
+<details id="inspector" open><summary>레이어</summary><div class="layer-list" id="layerList"></div><div class="inspector-footer"><button id="remove" type="button" disabled>선택한 재료 삭제</button></div></details></main>
+<footer aria-label="컷 미리보기와 확대"><span class="cut-count" id="cutCount"></span><div class="film" id="film"></div><label class="zoom" for="zoom">확대 <input id="zoom" type="range" min="50" max="150" step="10" value="100"><output id="zoomValue">100%</output></label></footer>
 <script>
 const desk=document.querySelector('#desk'), stack=document.querySelector('#stack'), palette=document.querySelector('#palette');
 const names={bubble:'말풍선',left:'측면',front:'정면',back:'뒷모습'};
@@ -23,19 +43,22 @@ const key='comic-studio-v1', makeCut=()=>({w:360,h:270,items:[]});
 let cuts;
 try{cuts=JSON.parse(localStorage.getItem(key));}catch{}
 if(!Array.isArray(cuts)||!cuts.length) cuts=Array.from({length:5},makeCut);
-let selected=null, pending=null, reading=false;
-function save(){try{localStorage.setItem(key,JSON.stringify(cuts));}catch{document.querySelector('#status').textContent='브라우저에 변경 내용을 저장할 수 없어요.';}}
+let selected=null, pending=null, reading=false, activeCut=cuts[0], zoom=1;
+const film=document.querySelector('#film'), layerList=document.querySelector('#layerList');
+function save(){try{localStorage.setItem(key,JSON.stringify(cuts));}catch{document.querySelector('#status').textContent='브라우저에 변경 내용을 저장할 수 없어요.';}renderFilm();renderLayers();}
 function button(label,cls,action){const el=document.createElement('button');el.type='button';el.className=cls;el.textContent=label;el.onclick=action;return el;}
 function select(el,model,cut,resize){
   document.querySelector('.selected')?.classList.remove('selected');
   document.querySelectorAll('.handle').forEach(handle=>handle.remove());
   selected={el,model,cut};
+  activeCut=cut;
   el.classList.add('selected');
   document.querySelector('#remove').disabled=model===cut;
   el.append(resize);
   if(model!==cut)el.append(flipHandle(el,model),rotationHandle(el,model));
+  markActiveCut();renderLayers();
 }
-function clear(){document.querySelector('.selected')?.classList.remove('selected');document.querySelectorAll('.handle').forEach(handle=>handle.remove());selected=null;document.querySelector('#remove').disabled=true;}
+function clear(){document.querySelector('.selected')?.classList.remove('selected');document.querySelectorAll('.handle').forEach(handle=>handle.remove());selected=null;document.querySelector('#remove').disabled=true;renderLayers();}
 function drag(event,move,finish,autoScroll=true){
   event.preventDefault();
   const el=event.currentTarget;
@@ -67,8 +90,8 @@ function handle(el,m,cut){
     e.stopPropagation();
     const {w,h:height}=m, square=m.kind&&m.kind!=='bubble';
     drag(e,(_,x,y)=>{
-      m.w=Math.max(m===cut?120:42,w+x);
-      m.h=square?height*m.w/w:Math.max(m===cut?100:40,height+y);
+      m.w=Math.max(m===cut?120:42,w+x/zoom);
+      m.h=square?height*m.w/w:Math.max(m===cut?100:40,height+y/zoom);
       dimensions(el,m);
     },save);
   };
@@ -144,8 +167,8 @@ function drawItem(panel,cut,m){
     // Keep native double-click and text focus available on the speech area.
     if(e.target.classList.contains('speech')) return;
     drag(e,(_,dx,dy)=>{
-      m.x=x+dx;
-      m.y=y+dy;
+      m.x=x+dx/zoom;
+      m.y=y+dy/zoom;
       if(m.kind==='bubble'){
         m.y=Math.max(0,Math.min(cut.h-18,m.y));
       }
@@ -162,6 +185,7 @@ function drawItem(panel,cut,m){
     layers.append(layer);
     save();
   },true);
+  layer.model=m;
   layer.append(el);
   layers.append(layer);
   return el;
@@ -169,7 +193,7 @@ function drawItem(panel,cut,m){
 function drop(kind,panel,x,y){
   const cut=panel.cut, rect=panel.getBoundingClientRect();
   const w=kind==='bubble'?140:95,h=kind==='bubble'?106:95;
-  const m={kind,w,h,x:Math.max(0,Math.min(cut.w-w,x-rect.left-w/2)),y:Math.max(0,Math.min(cut.h-h,y-rect.top-h/2)),text:''};
+  const m={kind,w,h,x:Math.max(0,Math.min(cut.w-w,(x-rect.left)/zoom-panel.clientLeft-w/2)),y:Math.max(0,Math.min(cut.h-h,(y-rect.top)/zoom-panel.clientTop-h/2)),text:''};
   cut.items.push(m);const el=drawItem(panel,cut,m);select(el,m,cut,handle(el,m,cut));save();
 }
 function choose(kind){pending=kind;for(const t of palette.children)t.setAttribute('aria-pressed',String(t.dataset.kind===kind));}
@@ -191,8 +215,57 @@ for(const [kind,label] of Object.entries(names)){
   };
   palette.append(tile);
 }
+function markActiveCut(){
+  for(const entry of film.querySelectorAll('.film-cut'))entry.setAttribute('aria-current',String(entry.cut===activeCut));
+}
+function renderLayers(){
+  layerList.replaceChildren();
+  const row=[...stack.children].find(entry=>entry.cut===activeCut);
+  const layers=row?.querySelector('.panel-layers');
+  if(!layers?.children.length){
+    const empty=document.createElement('p');empty.className='layer-empty';empty.textContent='이 컷에 재료가 없어요.';
+    layerList.append(empty);return;
+  }
+  for(const layer of [...layers.children].reverse()){
+    const model=layer.model, item=layer.firstElementChild;
+    const entry=button('','layer-button',()=>{choose(null);select(item,model,activeCut,handle(item,model,activeCut));});
+    entry.innerHTML=art(model.kind);
+    const label=document.createElement('span');label.className='label';label.textContent=names[model.kind];entry.append(label);
+    entry.setAttribute('aria-pressed',String(selected?.model===model));
+    layerList.append(entry);
+  }
+}
+function renderFilm(){
+  const previousScroll=film.scrollLeft;
+  film.replaceChildren();
+  document.querySelector('#cutCount').textContent='컷 '+cuts.length+'개';
+  for(const [index,cut] of cuts.entries()){
+    const row=[...stack.children].find(entry=>entry.cut===cut);
+    if(!row)continue;
+    const panel=row.querySelector('.panel');
+    const entry=button(String(index+1),'film-cut',()=>{
+      choose(null);select(panel,cut,cut,handle(panel,cut,cut));
+      desk.scrollTo({top:desk.scrollTop+row.getBoundingClientRect().top-desk.getBoundingClientRect().top-20});
+    });
+    entry.cut=cut;
+    entry.setAttribute('aria-label',(index+1)+'번 컷으로 이동');
+    const frame=document.createElement('span');frame.className='mini-frame';frame.setAttribute('aria-hidden','true');frame.inert=true;
+    const mini=document.createElement('span');mini.className='mini-panel';
+    const scale=Math.min(76/cut.w,42/cut.h);
+    mini.style.width=cut.w*scale+'px';mini.style.height=cut.h*scale+'px';
+    const scene=document.createElement('span');scene.className='mini-scene';dimensions(scene,cut);scene.style.transform='scale('+scale+')';
+    const preview=panel.querySelector('.panel-layers').cloneNode(true);
+    preview.querySelectorAll('.handle').forEach(control=>control.remove());
+    preview.querySelectorAll('.selected').forEach(item=>item.classList.remove('selected'));
+    preview.querySelectorAll('[contenteditable]').forEach(text=>text.removeAttribute('contenteditable'));
+    scene.append(preview);mini.append(scene);frame.append(mini);entry.prepend(frame);film.append(entry);
+  }
+  film.append(button('+ 컷 추가','film-add',addCut));
+  markActiveCut();film.scrollLeft=previousScroll;
+}
 function render(){
   clear();stack.replaceChildren();
+  if(!cuts.includes(activeCut))activeCut=cuts[0];
   cuts.forEach((cut,index)=>{
     const row=document.createElement('div');row.className='row';row.cut=cut;
     const bar=document.createElement('div');bar.className='tools';
@@ -221,10 +294,17 @@ function render(){
     };
     cut.items.forEach(m=>drawItem(panel,cut,m));row.append(bar,panel);stack.append(row);
   });
+  renderFilm();renderLayers();
   const addBottom=button('+ 아래에 컷 추가','',addCut);addBottom.id='addBottom';stack.append(addBottom);
 }
-function addCut(){cuts.push(makeCut());save();render();desk.scrollTop=desk.scrollHeight;}
+function addCut(){activeCut=makeCut();cuts.push(activeCut);save();render();desk.scrollTop=desk.scrollHeight;film.scrollLeft=film.scrollWidth;}
 document.querySelector('#add').onclick=addCut;
+if(matchMedia('(max-width: 730px)').matches)document.querySelector('#inspector').open=false;
+document.querySelector('#zoom').oninput=event=>{
+  zoom=Number(event.target.value)/100;
+  stack.style.setProperty('--zoom',zoom);
+  document.querySelector('#zoomValue').textContent=event.target.value+'%';
+};
 document.querySelector('#remove').onclick=()=>{if(!selected||selected.model===selected.cut)return;const {el,model,cut}=selected;cut.items.splice(cut.items.indexOf(model),1);clear();el.parentElement.remove();save();};
 document.querySelector('#mode').onclick=e=>{
   document.activeElement.blur();reading=!reading;choose(null);clear();document.body.classList.toggle('read',reading);
