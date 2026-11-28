@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>웹툰 컷 편집기</title><style>
+*{box-sizing:border-box}body{margin:0;background:#eef0ec;color:#202822;font:15px system-ui;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#173c31;color:white;flex-wrap:wrap}h1{font-size:20px;margin:0}h2{font-size:16px}button{font:inherit;cursor:pointer;border:1px solid #cbd4cc;border-radius:8px;background:white;padding:7px 11px;color:#173c31}button:hover,button[aria-pressed=true]{background:#d9eee2}
+main{display:grid;grid-template-columns:clamp(116px,24vw,240px) minmax(0,1fr);min-height:0}aside{background:#fafbf7;padding:12px;overflow:auto;border-right:1px solid #cbd4cc}p{font-size:13px;line-height:1.55}.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}.tile{display:grid;justify-items:center;gap:5px;touch-action:none}.tile svg{width:48px;height:48px}
+#desk{overflow:auto;scrollbar-gutter:stable;padding:22px;position:relative}.stack{width:max-content;min-width:100%;display:grid;justify-items:center;gap:30px}.row{display:grid;gap:5px}.tools{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.panel{position:relative;background:white;border:1px solid #27332b;touch-action:pan-y}.item{position:absolute;touch-action:none;cursor:move}.item svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.selected{outline:2px solid #0e876a}.handle{position:absolute;bottom:-6px;right:-6px;width:15px;height:15px;padding:0;background:#0e876a;border:2px solid white;cursor:nwse-resize;touch-action:none;z-index:4}.grip{cursor:grab;touch-action:none}.dragging{opacity:.4}.target{outline:3px solid #d18a29}
+.speech{position:absolute;inset:13% 14% 23%;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;text-align:center;line-height:1.15;font-family:ComicLatin,ComicKorean,Helvetica,Paperlogy,"Malgun Gothic",Arial,sans-serif;align-content:center;cursor:text}.speech[contenteditable=true]{overflow:auto;align-content:start;outline:1px dashed #0e876a;touch-action:pan-y}.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.75;width:62px;height:62px}.read main{grid-template-columns:1fr}.read aside,.read .tools,.read .handle,.read #addBottom{display:none}.read .selected{outline:none}.read .stack{gap:58px}.read .item,.read .speech{cursor:default}
+</style>
+<header><h1>웹툰 컷 편집기</h1><div><button id="add">+ 컷 추가</button> <button id="mode">감상 모드</button></div></header>
+<main><aside><h2>재료함</h2><div class="palette" id="palette"></div><p>재료를 컷으로 끌거나, 재료를 누른 뒤 컷을 클릭하세요.</p><p>말풍선은 더블클릭해서 입력해요. 선택 후 초록색 손잡이를 끌면 크기가 바뀌어요.</p><button id="remove" disabled>선택한 재료 삭제</button><h2>글꼴</h2><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p></aside>
+<section id="desk" aria-label="세로 컷 작업 공간"><div class="stack" id="stack"></div></section></main>
+<script>
+const desk=document.querySelector('#desk'), stack=document.querySelector('#stack'), palette=document.querySelector('#palette');
+const names={bubble:'말풍선',left:'측면',front:'정면',back:'뒷모습'};
+function art(kind){
+  if(kind==='bubble') return '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 4C79 4 97 19 97 44C97 68 83 81 55 84L43 97L43 84C18 82 3 67 3 44C3 19 21 4 50 4Z" fill="white" stroke="#25302a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>';
+  const outline=kind==='left'?'M13 94V77Q13 67 32 64L39 60V52Q31 53 31 45L25 43Q20 41 27 33Q26 9 53 8Q75 8 77 29Q79 44 65 51V61L76 66Q87 69 87 94Z':'M12 94V78Q12 68 38 62V55Q27 51 27 39Q18 38 23 28L27 26Q28 8 50 8Q72 8 73 26L77 28Q82 38 73 39Q73 51 62 55V62Q88 68 88 78V94Z';
+  const face={left:'<path d="M33 30h6m-10 13h7M17 37l-9-4m10 11-9 3"/>',front:'<path d="M36 30h6m16 0h6M18 37l-9-4m9 11-9 3"/><ellipse cx="50" cy="43" rx="5" ry="4"/>',back:'<path d="M38 56q12 5 24 0M18 37l-9-4m9 11-9 3"/>'};
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="white" stroke="#25302a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="'+outline+'"/>'+face[kind]+'</g></svg>';
+}
+const key='comic-studio-v1', makeCut=()=>({w:360,h:270,items:[]});
+let cuts;
+try{cuts=JSON.parse(localStorage.getItem(key));}catch{}
+if(!Array.isArray(cuts)||!cuts.length) cuts=Array.from({length:5},makeCut);
+let selected=null, pending=null, reading=false;
+function save(){try{localStorage.setItem(key,JSON.stringify(cuts));}catch{document.querySelector('#status').textContent='브라우저에 변경 내용을 저장할 수 없어요.';}}
+function button(label,cls,action){const el=document.createElement('button');el.type='button';el.className=cls;el.textContent=label;el.onclick=action;return el;}
+function select(el,model,cut,resize){
+  document.querySelector('.selected')?.classList.remove('selected');
+  document.querySelector('.handle')?.remove();
+  selected={el,model,cut};
+  el.classList.add('selected');
+  document.querySelector('#remove').disabled=model===cut;
+  el.append(resize);
+}
+function clear(){document.querySelector('.selected')?.classList.remove('selected');document.querySelector('.handle')?.remove();selected=null;document.querySelector('#remove').disabled=true;}
+function drag(event,move,finish){
+  event.preventDefault();
+  const el=event.currentTarget;
+  const pointer=event.pointerId;
+  el.setPointerCapture(pointer);
+  const start={x:event.clientX,y:event.clientY,scroll:desk.scrollTop};
+  let last=event, moved=false, frame;
+  function update(){move(last,last.clientX-start.x,last.clientY-start.y+desk.scrollTop-start.scroll);}
+  function tick(){
+    if(moved){
+      const box=desk.getBoundingClientRect();
+      if(last.clientX>=box.left&&last.clientX<=box.right&&last.clientY>=box.top&&last.clientY<=box.bottom){
+        const distance=last.clientY>box.bottom-45?14:last.clientY<box.top+45?-14:0;
+        const top=desk.scrollTop;
+        desk.scrollTop+=distance;
+        if(desk.scrollTop!==top) update();
+      }
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function motion(e){if(e.pointerId!==pointer)return;last=e;moved ||= Math.hypot(e.clientX-start.x,e.clientY-start.y)>4;if(moved)update();}
+  function end(e){if(e.pointerId!==pointer)return;cancelAnimationFrame(frame);el.removeEventListener('pointermove',motion);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);finish(e.type==='pointercancel'?last:e,moved,e.type==='pointercancel');}
+  el.addEventListener('pointermove',motion);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);frame=requestAnimationFrame(tick);
+}
+function dimensions(el,m){el.style.width=m.w+'px';el.style.height=m.h+'px';if('x'in m){el.style.left=m.x+'px';el.style.top=m.y+'px';}}
+function handle(el,m,cut){
+  const h=button('','handle');h.setAttribute('aria-label','크기 조절');
+  h.onpointerdown=e=>{
+    e.stopPropagation();
+    const {w,h:height}=m, square=m.kind&&m.kind!=='bubble';
+    drag(e,(_,x,y)=>{
+      m.w=Math.max(m===cut?120:42,w+x);
+      m.h=square?height*m.w/w:Math.max(m===cut?100:40,height+y);
+      dimensions(el,m);
+    },save);
+  };
+  return h;
+}
+function drawItem(panel,cut,m){
+  const el=document.createElement('div');el.className='item';el.innerHTML=art(m.kind);dimensions(el,m);
+  if(m.kind==='bubble'){
+    const speech=document.createElement('div');speech.className='speech';speech.textContent=m.text;
+    speech.ondblclick=e=>{if(reading)return;e.stopPropagation();speech.contentEditable='plaintext-only';speech.focus();};
+    speech.oninput=()=>{m.text=speech.innerText;save();};
+    speech.onblur=()=>{speech.contentEditable='false';speech.textContent=m.text;speech.scrollTop=0;};
+    el.append(speech);
+  }
+  el.onpointerdown=e=>{
+    if(reading||e.button!==0||e.target.isContentEditable||pending)return;
+    e.stopPropagation();select(el,m,cut,handle(el,m,cut));
+    const {x,y}=m;
+    // Keep native double-click and text focus available on the speech area.
+    if(e.target.classList.contains('speech')) return;
+    drag(e,(_,dx,dy)=>{
+      m.x=Math.max(0,Math.min(cut.w-18,x+dx));
+      m.y=Math.max(0,Math.min(cut.h-18,y+dy));
+      dimensions(el,m);
+    },save);
+  };
+  panel.append(el);return el;
+}
+function drop(kind,panel,x,y){
+  const cut=panel.cut, rect=panel.getBoundingClientRect();
+  const w=kind==='bubble'?140:95,h=kind==='bubble'?106:95;
+  const m={kind,w,h,x:Math.max(0,Math.min(cut.w-w,x-rect.left-w/2)),y:Math.max(0,Math.min(cut.h-h,y-rect.top-h/2)),text:''};
+  cut.items.push(m);const el=drawItem(panel,cut,m);select(el,m,cut,handle(el,m,cut));save();
+}
+function choose(kind){pending=kind;for(const t of palette.children)t.setAttribute('aria-pressed',String(t.dataset.kind===kind));}
+for(const [kind,label] of Object.entries(names)){
+  const tile=button(label,'tile');tile.insertAdjacentHTML('afterbegin',art(kind));tile.dataset.kind=kind;
+  tile.onclick=e=>{if(e.detail===0)choose(pending===kind?null:kind);};
+  tile.onpointerdown=e=>{
+    if(e.button!==0)return;
+    const ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=art(kind);let target;
+    drag(e,(p)=>{
+      if(!ghost.isConnected)document.body.append(ghost);
+      ghost.style.left=p.clientX+9+'px';ghost.style.top=p.clientY+9+'px';
+      target?.classList.remove('target');target=document.elementFromPoint(p.clientX,p.clientY)?.closest('.panel');target?.classList.add('target');
+    },(p,moved,canceled)=>{
+      ghost.remove();target?.classList.remove('target');if(canceled)return;
+      if(moved){const panel=document.elementFromPoint(p.clientX,p.clientY)?.closest('.panel');if(panel)drop(kind,panel,p.clientX,p.clientY);choose(null);}
+      else choose(pending===kind?null:kind);
+    });
+  };
+  palette.append(tile);
+}
+function render(){
+  clear();stack.replaceChildren();
+  cuts.forEach((cut,index)=>{
+    const row=document.createElement('div');row.className='row';row.cut=cut;
+    const bar=document.createElement('div');bar.className='tools';
+    const grip=button('↕ 컷 '+(index+1),'grip');grip.setAttribute('aria-label',(index+1)+'번 컷 순서 이동');
+    grip.onpointerdown=e=>{
+      if(e.button!==0)return;let target;
+      drag(e,p=>{
+        row.classList.add('dragging');target?.classList.remove('target');
+        target=document.elementFromPoint(p.clientX,p.clientY)?.closest('.row');
+        if(target!==row)target?.classList.add('target');
+      },(_,moved,canceled)=>{
+        row.classList.remove('dragging');target?.classList.remove('target');
+        if(moved&&!canceled&&target&&target!==row){
+          const to=cuts.indexOf(target.cut);cuts.splice(index,1);cuts.splice(to,0,cut);save();render();
+        }
+      });
+    };
+    const del=button('컷 삭제','',()=>{if(cut.items.length&&!confirm('이 컷과 안에 있는 재료를 삭제할까요?'))return;cuts.splice(index,1);if(!cuts.length)cuts.push(makeCut());save();render();});
+    bar.append(grip,del);
+    const panel=document.createElement('div');panel.className='panel';panel.cut=cut;dimensions(panel,cut);
+    panel.onclick=e=>{
+      if(reading)return;
+      if(pending){drop(pending,panel,e.clientX,e.clientY);choose(null);}
+      else if(e.target===panel)select(panel,cut,cut,handle(panel,cut,cut));
+    };
+    cut.items.forEach(m=>drawItem(panel,cut,m));row.append(bar,panel);stack.append(row);
+  });
+  const addBottom=button('+ 아래에 컷 추가','',addCut);addBottom.id='addBottom';stack.append(addBottom);
+}
+function addCut(){cuts.push(makeCut());save();render();desk.scrollTop=desk.scrollHeight;}
+document.querySelector('#add').onclick=addCut;
+document.querySelector('#remove').onclick=()=>{if(!selected||selected.model===selected.cut)return;const {el,model,cut}=selected;cut.items.splice(cut.items.indexOf(model),1);clear();el.remove();save();};
+document.querySelector('#mode').onclick=e=>{
+  document.activeElement.blur();reading=!reading;choose(null);clear();document.body.classList.toggle('read',reading);
+  document.querySelector('#add').hidden=reading;e.currentTarget.textContent=reading?'편집 모드':'감상 모드';desk.scrollTop=0;
+};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){document.activeElement.blur();choose(null);clear();}
+  if(e.key==='Delete'&&!e.target.isContentEditable&&e.target.tagName!=='INPUT')document.querySelector('#remove').click();
+});
+document.querySelector('#fonts').onchange=async e=>{
+  const loaded=[];
+  for(const file of e.target.files){
+    const latin=/helvetica/i.test(file.name), korean=/paperlogy|페이퍼/i.test(file.name);
+    if(!latin&&!korean)continue;
+    const family=latin?'ComicLatin':'ComicKorean';
+    const range=latin?'U+0000-024F,U+2000-206F':'U+1100-11FF,U+3130-318F,U+A960-A97F,U+AC00-D7FF,U+3000-303F';
+    try{
+      const face=await new FontFace(family,await file.arrayBuffer(),{unicodeRange:range}).load();
+      for(const prior of document.fonts)if(prior.family===family)document.fonts.delete(prior);
+      document.fonts.add(face);loaded.push(file.name);
+    }catch{}
+  }
+  document.querySelector('#status').textContent=loaded.length?loaded.join(', ')+' 적용됨':'선택한 파일에서 지정 글꼴을 불러오지 못했어요.';
+};
+render();
+</script></html>
