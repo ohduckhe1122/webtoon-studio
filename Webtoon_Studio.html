@@ -135,7 +135,7 @@ function drawItem(panel,cut,m){
     speech.ondblclick=e=>{if(reading)return;e.stopPropagation();speech.contentEditable='plaintext-only';speech.focus();};
     speech.oninput=()=>{m.text=speech.innerText;save();};
     speech.onblur=()=>{speech.contentEditable='false';speech.textContent=m.text;speech.scrollTop=0;};
-    artwork.append(speech);
+    el.append(speech);
   }
   el.onpointerdown=e=>{
     if(reading||e.button!==0||e.target.isContentEditable||pending)return;
