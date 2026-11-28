@@ -24,9 +24,10 @@ aside{padding:12px 8px;background:white;border-color:var(--line);min-width:0}
 footer{display:flex;align-items:center;gap:12px;min-width:0;padding:8px clamp(8px,2vw,24px);border-top:1px solid var(--line);background:white}.cut-count{white-space:nowrap;color:var(--muted);font-size:12px}.film{display:flex;align-items:center;gap:8px;overflow:auto;min-width:0;flex:1;padding:3px}.film-cut{width:88px;flex:none;display:grid;justify-items:center;gap:2px;padding:3px;font-size:11px;color:var(--muted)}.film-cut[aria-current=true]{border-color:var(--accent);background:var(--wash);color:var(--accent)}.mini-frame{width:78px;height:44px;display:grid;place-items:center;overflow:hidden;pointer-events:none}.mini-panel{position:relative;background:#fff;border:1px solid #313438;overflow:hidden;pointer-events:none}.mini-scene{position:absolute;inset:0 auto auto 0;transform-origin:top left}.film-add{flex:none;white-space:nowrap;font-size:12px}.zoom{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:12px;white-space:nowrap}.zoom input{width:76px;accent-color:var(--accent)}.zoom output{min-width:33px}
 .read #inspector,.read #settings,.read footer{display:none}.read .row{zoom:1}.read #desk{background:white}
 @media(max-width:730px){main{grid-template-columns:57px minmax(0,1fr)}aside{padding:8px 4px}#inspector{position:absolute;z-index:8;right:8px;top:0;width:min(185px,50vw);margin:8px 0 0}#desk{padding:47px 18px 18px}.cut-count,.zoom{display:none}header{gap:5px}h1{font-size:16px}header>div{gap:4px}header button,#settings summary{font-size:12px;padding:7px 5px}}
+.asset-group{display:grid;gap:3px;border-top:1px solid var(--line);padding:5px 0}.asset-variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.asset-variants .tile{min-height:26px;padding:2px;gap:0}.asset-upload{font-size:10px;padding:4px 0}.asset-image{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}.item-art .flipped{transform:scaleX(-1)}.layer-button .asset-image{width:22px;height:22px;flex:none}.tile .asset-image{width:100%;height:26px}.asset-feedback{font-size:10px;overflow-wrap:anywhere;color:var(--muted);margin:2px 0}
 </style>
 <header><h1>웹툰 스튜디오</h1><div><details id="settings"><summary>설정</summary><div class="settings-popover"><label for="fonts">글꼴 파일</label><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p><p>인물과 말풍선을 더블클릭하면 맨 앞으로 와요. ↔는 좌우반전, ⟳는 회전 손잡이예요.</p></div></details><button id="add" type="button">+ 컷 추가</button><button id="mode" type="button">감상 모드</button></div></header>
-<main><aside aria-label="재료함"><div class="palette" id="palette"></div></aside>
+<main><aside aria-label="재료함"><div class="palette" id="palette"></div><p class="asset-feedback" id="assetFeedback" role="status"></p></aside>
 <section id="desk" aria-label="세로 컷 작업 공간"><div class="stack" id="stack"></div></section>
 <details id="inspector" open><summary>레이어</summary><div class="layer-list" id="layerList"></div><div class="inspector-footer"><button id="remove" type="button" disabled>선택한 재료 삭제</button></div></details></main>
 <footer aria-label="컷 미리보기와 확대"><span class="cut-count" id="cutCount"></span><div class="film" id="film"></div><label class="zoom" for="zoom">확대 <input id="zoom" type="range" min="50" max="150" step="10" value="100"><output id="zoomValue">100%</output></label></footer>
@@ -38,6 +39,23 @@ function art(kind){
   const outline=kind==='left'?'M13 94V77Q13 67 32 64L39 60V52Q31 53 31 45L25 43Q20 41 27 33Q26 9 53 8Q75 8 77 29Q79 44 65 51V61L76 66Q87 69 87 94Z':'M12 94V78Q12 68 38 62V55Q27 51 27 39Q18 38 23 28L27 26Q28 8 50 8Q72 8 73 26L77 28Q82 38 73 39Q73 51 62 55V62Q88 68 88 78V94Z';
   const face={left:'<path d="M33 30h6m-10 13h7M17 37l-9-4m10 11-9 3"/>',front:'<path d="M36 30h6m16 0h6M18 37l-9-4m9 11-9 3"/><ellipse cx="50" cy="43" rx="5" ry="4"/>',back:'<path d="M38 56q12 5 24 0M18 37l-9-4m9 11-9 3"/>'};
   return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="white" stroke="#25302a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="'+outline+'"/>'+face[kind]+'</g></svg>';
+}
+const assets=new Map();
+const assetDB=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('webtoon-studio-assets',1);
+  request.onupgradeneeded=()=>request.result.createObjectStore('images',{keyPath:'id'});
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+});
+assetDB.catch(()=>{});
+function picture(target,kind,assetId,flipped=false){
+  const asset=assets.get(assetId);
+  if(asset){
+    const image=document.createElement('img');
+    image.className='asset-image';image.alt='';image.draggable=false;image.src=asset.url;
+    target.replaceChildren(image);
+  }else target.innerHTML=art(kind);
+  target.firstElementChild.classList.toggle('flipped',Boolean(flipped));
 }
 const key='comic-studio-v1', makeCut=()=>({w:360,h:270,items:[]});
 let cuts;
@@ -98,7 +116,7 @@ function handle(el,m,cut){
   return h;
 }
 function flipHandle(el,model){
-  const svg=el.querySelector('svg');
+  const artwork=el.querySelector('.item-art');
   const control=button('↔','handle flip-handle',event=>{
     if(event.detail===0)setFlipped(!model.flipped);
   });
@@ -106,7 +124,7 @@ function flipHandle(el,model){
   control.setAttribute('aria-pressed',String(Boolean(model.flipped)));
   function setFlipped(flipped){
     model.flipped=flipped;
-    svg.classList.toggle('flipped',flipped);
+    artwork.firstElementChild.classList.toggle('flipped',flipped);
     control.setAttribute('aria-pressed',String(flipped));
     save();
   }
@@ -149,9 +167,8 @@ function rotationHandle(el,model){
 }
 function drawItem(panel,cut,m){
   const el=document.createElement('div');el.className='item';dimensions(el,m);
-  const artwork=document.createElement('div');artwork.className='item-art';artwork.innerHTML=art(m.kind);
+  const artwork=document.createElement('div');artwork.className='item-art';picture(artwork,m.kind,m.assetId,m.flipped);
   artwork.style.transform='rotate('+(m.angle??0)+'deg)';
-  artwork.querySelector('svg').classList.toggle('flipped',Boolean(m.flipped));
   el.append(artwork);
   if(m.kind==='bubble'){
     const speech=document.createElement('div');speech.className='speech';speech.textContent=m.text;
@@ -190,31 +207,104 @@ function drawItem(panel,cut,m){
   layers.append(layer);
   return el;
 }
-function drop(kind,panel,x,y){
+function drop(kind,panel,x,y,assetId=null){
   const cut=panel.cut, rect=panel.getBoundingClientRect();
   const w=kind==='bubble'?140:95,h=kind==='bubble'?106:95;
-  const m={kind,w,h,x:Math.max(0,Math.min(cut.w-w,(x-rect.left)/zoom-panel.clientLeft-w/2)),y:Math.max(0,Math.min(cut.h-h,(y-rect.top)/zoom-panel.clientTop-h/2)),text:''};
+  const m={kind,assetId,w,h,x:Math.max(0,Math.min(cut.w-w,(x-rect.left)/zoom-panel.clientLeft-w/2)),y:Math.max(0,Math.min(cut.h-h,(y-rect.top)/zoom-panel.clientTop-h/2)),text:''};
   cut.items.push(m);const el=drawItem(panel,cut,m);select(el,m,cut,handle(el,m,cut));save();
 }
-function choose(kind){pending=kind;for(const t of palette.children)t.setAttribute('aria-pressed',String(t.dataset.kind===kind));}
-for(const [kind,label] of Object.entries(names)){
-  const tile=button(label,'tile');tile.insertAdjacentHTML('afterbegin',art(kind));tile.dataset.kind=kind;
-  tile.onclick=e=>{if(e.detail===0)choose(pending===kind?null:kind);};
+function choose(kind,assetId=null){
+  pending=kind?{kind,assetId}:null;
+  for(const tile of palette.querySelectorAll('.tile')){
+    tile.setAttribute('aria-pressed',String(tile.dataset.kind===kind&&(tile.dataset.assetId||null)===assetId));
+  }
+}
+function assetTile(kind,asset=null){
+  const assetId=asset?.id??null;
+  const tile=button('','tile');
+  tile.dataset.kind=kind;
+  if(assetId)tile.dataset.assetId=assetId;
+  tile.setAttribute('aria-label',asset?names[kind]+' 이미지 '+asset.name:names[kind]);
+  tile.title=asset?asset.name:names[kind];
+  picture(tile,kind,assetId);
+  if(!asset)tile.append(document.createTextNode(names[kind]));
+  function pick(){
+    if(kind!=='bubble'&&selected?.model.kind===kind){
+      selected.model.assetId=assetId;
+      picture(selected.el.querySelector('.item-art'),kind,assetId,selected.model.flipped);
+      choose(null);save();
+    }else if(pending?.kind===kind&&pending.assetId===assetId)choose(null);
+    else choose(kind,assetId);
+  }
+  tile.onclick=e=>{if(e.detail===0)pick();};
   tile.onpointerdown=e=>{
     if(e.button!==0)return;
-    const ghost=document.createElement('div');ghost.className='ghost';ghost.innerHTML=art(kind);let target;
-    drag(e,(p)=>{
+    const ghost=document.createElement('div');ghost.className='ghost';picture(ghost,kind,assetId);let target;
+    drag(e,p=>{
       if(!ghost.isConnected)document.body.append(ghost);
       ghost.style.left=p.clientX+9+'px';ghost.style.top=p.clientY+9+'px';
       target?.classList.remove('target');target=document.elementFromPoint(p.clientX,p.clientY)?.closest('.panel');target?.classList.add('target');
     },(p,moved,canceled)=>{
       ghost.remove();target?.classList.remove('target');if(canceled)return;
-      if(moved){const panel=document.elementFromPoint(p.clientX,p.clientY)?.closest('.panel');if(panel)drop(kind,panel,p.clientX,p.clientY);choose(null);}
-      else choose(pending===kind?null:kind);
+      if(!moved){pick();return;}
+      const panel=document.elementFromPoint(p.clientX,p.clientY)?.closest('.panel');
+      if(panel)drop(kind,panel,p.clientX,p.clientY,assetId);
+      choose(null);
     });
   };
-  palette.append(tile);
+  return tile;
 }
+const variantLists=new Map();
+function registerAsset(record){
+  const asset={...record,url:URL.createObjectURL(record.file)};
+  assets.set(record.id,asset);
+  variantLists.get(record.kind)?.append(assetTile(record.kind,asset));
+}
+for(const [kind,label] of Object.entries(names)){
+  if(kind==='bubble'){palette.append(assetTile(kind));continue;}
+  const group=document.createElement('div');group.className='asset-group';
+  const variants=document.createElement('div');variants.className='asset-variants';
+  variantLists.set(kind,variants);
+  const input=document.createElement('input');
+  input.type='file';input.accept='image/*';input.multiple=true;input.hidden=true;
+  const add=button('+ 이미지','asset-upload',()=>input.click());
+  add.setAttribute('aria-label',label+' 이미지 추가');
+  input.onchange=async()=>{
+    const files=[...input.files];input.value='';
+    const feedback=document.querySelector('#assetFeedback');
+    let added=0;
+    for(const file of files){
+      try{
+        const bitmap=await createImageBitmap(file);bitmap.close();
+        const db=await assetDB;
+        const record={id:crypto.randomUUID(),kind,name:file.name,file};
+        await new Promise((resolve,reject)=>{
+          const transaction=db.transaction('images','readwrite');
+          transaction.objectStore('images').add(record);
+          transaction.oncomplete=resolve;
+          transaction.onabort=()=>reject(transaction.error);
+        });
+        registerAsset(record);added++;
+      }catch{}
+    }
+    if(files.length)feedback.textContent=added===files.length?added+'장 추가됨':added+'장 추가됨 · 일부 이미지를 열거나 저장할 수 없어요.';
+  };
+  group.append(assetTile(kind),add,input,variants);palette.append(group);
+}
+assetDB.then(db=>new Promise((resolve,reject)=>{
+  const request=db.transaction('images').objectStore('images').getAll();
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error);
+})).then(records=>{
+  for(const record of records)if(!assets.has(record.id))registerAsset(record);
+  for(const layer of stack.querySelectorAll('.item-layer')){
+    const model=layer.model;
+    if(model.assetId)picture(layer.querySelector('.item-art'),model.kind,model.assetId,model.flipped);
+  }
+  renderFilm();renderLayers();
+}).catch(()=>{
+  document.querySelector('#assetFeedback').textContent='저장된 이미지를 불러올 수 없어요.';
+});
 function markActiveCut(){
   for(const entry of film.querySelectorAll('.film-cut'))entry.setAttribute('aria-current',String(entry.cut===activeCut));
 }
@@ -229,7 +319,7 @@ function renderLayers(){
   for(const layer of [...layers.children].reverse()){
     const model=layer.model, item=layer.firstElementChild;
     const entry=button('','layer-button',()=>{choose(null);select(item,model,activeCut,handle(item,model,activeCut));});
-    entry.innerHTML=art(model.kind);
+    picture(entry,model.kind,model.assetId);
     const label=document.createElement('span');label.className='label';label.textContent=names[model.kind];entry.append(label);
     entry.setAttribute('aria-pressed',String(selected?.model===model));
     layerList.append(entry);
@@ -289,7 +379,7 @@ function render(){
     const layers=document.createElement('div');layers.className='panel-layers';panel.append(layers);
     panel.onclick=e=>{
       if(reading)return;
-      if(pending){drop(pending,panel,e.clientX,e.clientY);choose(null);}
+      if(pending){drop(pending.kind,panel,e.clientX,e.clientY,pending.assetId);choose(null);}
       else if(e.target===panel)select(panel,cut,cut,handle(panel,cut,cut));
     };
     cut.items.forEach(m=>drawItem(panel,cut,m));row.append(bar,panel);stack.append(row);
