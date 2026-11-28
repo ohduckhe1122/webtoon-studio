@@ -60,21 +60,41 @@ function drag(event,move,finish){
   el.addEventListener('pointermove',motion);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);frame=requestAnimationFrame(tick);
 }
 function dimensions(el,m){el.style.width=m.w+'px';el.style.height=m.h+'px';if('x'in m){el.style.left=m.x+'px';el.style.top=m.y+'px';}}
+function fitFigure(m,cut){
+  if(m.kind==='bubble')return;
+  const width=cut.w-2,height=cut.h-2;
+  const scale=Math.min(1,width/m.w,height/m.h);
+  m.w*=scale;
+  m.h*=scale;
+  m.x=Math.max(0,Math.min(width-m.w,m.x));
+  m.y=Math.max(0,Math.min(height-m.h,m.y));
+}
 function handle(el,m,cut){
   const h=button('','handle');h.setAttribute('aria-label','크기 조절');
   h.onpointerdown=e=>{
     e.stopPropagation();
     const {w,h:height}=m, square=m.kind&&m.kind!=='bubble';
+    const figures=m===cut?[...el.querySelectorAll('.item')].filter(item=>item.model.kind!=='bubble').map(item=>({item,original:{...item.model}})):[];
     drag(e,(_,x,y)=>{
       m.w=Math.max(m===cut?120:42,w+x);
       m.h=square?height*m.w/w:Math.max(m===cut?100:40,height+y);
+      if(square){
+        const maxWidth=Math.min(cut.w-2-m.x,(cut.h-2-m.y)*w/height);
+        m.w=Math.min(m.w,maxWidth);
+        m.h=height*m.w/w;
+      }
       dimensions(el,m);
+      for(const {item,original} of figures){
+        Object.assign(item.model,original);
+        fitFigure(item.model,cut);
+        dimensions(item,item.model);
+      }
     },save);
   };
   return h;
 }
 function drawItem(panel,cut,m){
-  const el=document.createElement('div');el.className='item';el.innerHTML=art(m.kind);dimensions(el,m);
+  const el=document.createElement('div');el.className='item';el.innerHTML=art(m.kind);el.model=m;fitFigure(m,cut);dimensions(el,m);
   if(m.kind==='bubble'){
     const speech=document.createElement('div');speech.className='speech';speech.textContent=m.text;
     speech.ondblclick=e=>{if(reading)return;e.stopPropagation();speech.contentEditable='plaintext-only';speech.focus();};
@@ -91,6 +111,7 @@ function drawItem(panel,cut,m){
     drag(e,(_,dx,dy)=>{
       m.x=Math.max(0,Math.min(cut.w-18,x+dx));
       m.y=Math.max(0,Math.min(cut.h-18,y+dy));
+      fitFigure(m,cut);
       dimensions(el,m);
     },save);
   };
