@@ -147,7 +147,7 @@ function drawItem(panel,cut,m){
       m.x=x+dx;
       m.y=y+dy;
       if(m.kind==='bubble'){
-        m.x=Math.max(0,Math.min(cut.w-18,m.x));
+        m.x=Math.max(0,m.x);
         m.y=Math.max(0,Math.min(cut.h-18,m.y));
       }
       dimensions(el,m);
