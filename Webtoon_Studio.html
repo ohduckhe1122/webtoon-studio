@@ -4,11 +4,11 @@
 *{box-sizing:border-box}body{margin:0;background:#eef0ec;color:#202822;font:15px system-ui;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;background:#173c31;color:white;flex-wrap:wrap}h1{font-size:20px;margin:0}h2{font-size:16px}button{font:inherit;cursor:pointer;border:1px solid #cbd4cc;border-radius:8px;background:white;padding:7px 11px;color:#173c31}button:hover,button[aria-pressed=true]{background:#d9eee2}
 main{display:grid;grid-template-columns:clamp(116px,24vw,240px) minmax(0,1fr);min-height:0}aside{background:#fafbf7;padding:12px;overflow:auto;border-right:1px solid #cbd4cc}p{font-size:13px;line-height:1.55}.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}.tile{display:grid;justify-items:center;gap:5px;touch-action:none}.tile svg{width:48px;height:48px}
-#desk{overflow:auto;scrollbar-gutter:stable;padding:22px;position:relative}.stack{width:max-content;min-width:100%;display:grid;justify-items:center;gap:30px}.row{display:grid;gap:5px}.tools{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.panel{position:relative;background:white;border:1px solid #27332b;touch-action:pan-y}.figure-layer{position:absolute;inset:0;overflow:clip;pointer-events:none}.figure-layer .item{pointer-events:auto}.item{position:absolute;touch-action:none;cursor:move}.item svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.selected{outline:2px solid #0e876a}.handle{position:absolute;bottom:-6px;right:-6px;width:15px;height:15px;padding:0;background:#0e876a;border:2px solid white;cursor:nwse-resize;touch-action:none;z-index:4}.grip{cursor:grab;touch-action:none}.dragging{opacity:.4}.target{outline:3px solid #d18a29}
+#desk{overflow:auto;scrollbar-gutter:stable;padding:22px;position:relative}.stack{width:max-content;min-width:100%;display:grid;justify-items:center;gap:30px}.row{display:grid;gap:5px}.tools{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}.panel{position:relative;background:white;border:1px solid #27332b;touch-action:pan-y}.figure-layer{position:absolute;inset:0;overflow:clip;pointer-events:none}.figure-layer .item{pointer-events:auto}.item{position:absolute;touch-action:none;cursor:move}.item svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}.selected{outline:2px solid #0e876a}.handle{position:absolute;bottom:-6px;right:-6px;width:15px;height:15px;padding:0;background:#0e876a;border:2px solid white;cursor:nwse-resize;touch-action:none;z-index:4}.item svg.flipped{transform:scaleX(-1)}.flip-handle{top:3px;left:3px;bottom:auto;right:auto;width:24px;height:24px;color:white;font-size:16px;line-height:20px;cursor:ew-resize}.flip-handle:hover{background:#096a53}.grip{cursor:grab;touch-action:none}.dragging{opacity:.4}.target{outline:3px solid #d18a29}
 .speech{position:absolute;inset:13% 14% 23%;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;text-align:center;line-height:1.15;font-family:ComicLatin,ComicKorean,Helvetica,Paperlogy,"Malgun Gothic",Arial,sans-serif;align-content:center;cursor:text}.speech[contenteditable=true]{overflow:auto;align-content:start;outline:1px dashed #0e876a;touch-action:pan-y}.ghost{position:fixed;z-index:99;pointer-events:none;opacity:.75;width:62px;height:62px}.read main{grid-template-columns:1fr}.read aside,.read .tools,.read .handle,.read #addBottom{display:none}.read .selected{outline:none}.read .stack{gap:58px}.read .item,.read .speech{cursor:default}
 </style>
 <header><h1>웹툰 컷 편집기</h1><div><button id="add">+ 컷 추가</button> <button id="mode">감상 모드</button></div></header>
-<main><aside><h2>재료함</h2><div class="palette" id="palette"></div><p>재료를 컷으로 끌거나, 재료를 누른 뒤 컷을 클릭하세요.</p><p>말풍선은 더블클릭해서 입력해요. 선택 후 초록색 손잡이를 끌면 크기가 바뀌어요.</p><button id="remove" disabled>선택한 재료 삭제</button><h2>글꼴</h2><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p></aside>
+<main><aside><h2>재료함</h2><div class="palette" id="palette"></div><p>재료를 컷으로 끌거나, 재료를 누른 뒤 컷을 클릭하세요.</p><p>말풍선은 더블클릭해서 입력해요. 선택 후 모서리 손잡이를 끌면 크기가 바뀌고, ↔ 손잡이를 옆으로 끌면 좌우반전돼요.</p><button id="remove" disabled>선택한 재료 삭제</button><h2>글꼴</h2><p>Helvetica와 Paperlogy 파일을 함께 선택하세요.</p><input id="fonts" type="file" accept=".ttf,.otf,.woff,.woff2" multiple style="max-width:100%"><p id="status" role="status"></p></aside>
 <section id="desk" aria-label="세로 컷 작업 공간"><div class="stack" id="stack"></div></section></main>
 <script>
 const desk=document.querySelector('#desk'), stack=document.querySelector('#stack'), palette=document.querySelector('#palette');
@@ -28,14 +28,15 @@ function save(){try{localStorage.setItem(key,JSON.stringify(cuts));}catch{docume
 function button(label,cls,action){const el=document.createElement('button');el.type='button';el.className=cls;el.textContent=label;el.onclick=action;return el;}
 function select(el,model,cut,resize){
   document.querySelector('.selected')?.classList.remove('selected');
-  document.querySelector('.handle')?.remove();
+  document.querySelectorAll('.handle').forEach(handle=>handle.remove());
   selected={el,model,cut};
   el.classList.add('selected');
   document.querySelector('#remove').disabled=model===cut;
   el.append(resize);
+  if(model!==cut)el.append(flipHandle(el,model));
 }
-function clear(){document.querySelector('.selected')?.classList.remove('selected');document.querySelector('.handle')?.remove();selected=null;document.querySelector('#remove').disabled=true;}
-function drag(event,move,finish){
+function clear(){document.querySelector('.selected')?.classList.remove('selected');document.querySelectorAll('.handle').forEach(handle=>handle.remove());selected=null;document.querySelector('#remove').disabled=true;}
+function drag(event,move,finish,autoScroll=true){
   event.preventDefault();
   const el=event.currentTarget;
   const pointer=event.pointerId;
@@ -57,7 +58,7 @@ function drag(event,move,finish){
   }
   function motion(e){if(e.pointerId!==pointer)return;last=e;moved ||= Math.hypot(e.clientX-start.x,e.clientY-start.y)>4;if(moved)update();}
   function end(e){if(e.pointerId!==pointer)return;cancelAnimationFrame(frame);el.removeEventListener('pointermove',motion);el.removeEventListener('pointerup',end);el.removeEventListener('pointercancel',end);finish(e.type==='pointercancel'?last:e,moved,e.type==='pointercancel');}
-  el.addEventListener('pointermove',motion);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);frame=requestAnimationFrame(tick);
+  el.addEventListener('pointermove',motion);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);if(autoScroll)frame=requestAnimationFrame(tick);
 }
 function dimensions(el,m){el.style.width=m.w+'px';el.style.height=m.h+'px';if('x'in m){el.style.left=m.x+'px';el.style.top=m.y+'px';}}
 function handle(el,m,cut){
@@ -73,8 +74,32 @@ function handle(el,m,cut){
   };
   return h;
 }
+function flipHandle(el,model){
+  const svg=el.querySelector('svg');
+  const control=button('↔','handle flip-handle',event=>{
+    if(event.detail===0)setFlipped(!model.flipped);
+  });
+  control.setAttribute('aria-label','좌우반전');
+  control.setAttribute('aria-pressed',String(Boolean(model.flipped)));
+  function setFlipped(flipped){
+    model.flipped=flipped;
+    svg.classList.toggle('flipped',flipped);
+    control.setAttribute('aria-pressed',String(flipped));
+    save();
+  }
+  control.onpointerdown=event=>{
+    event.stopPropagation();
+    if(event.button!==0)return;
+    const startX=event.clientX;
+    drag(event,()=>{},(end,_,canceled)=>{
+      if(!canceled&&Math.abs(end.clientX-startX)>=8)setFlipped(!model.flipped);
+    },false);
+  };
+  control.addEventListener('click',event=>event.stopPropagation());
+  return control;
+}
 function drawItem(panel,cut,m){
-  const el=document.createElement('div');el.className='item';el.innerHTML=art(m.kind);dimensions(el,m);
+  const el=document.createElement('div');el.className='item';el.innerHTML=art(m.kind);el.querySelector('svg').classList.toggle('flipped',Boolean(m.flipped));dimensions(el,m);
   if(m.kind==='bubble'){
     const speech=document.createElement('div');speech.className='speech';speech.textContent=m.text;
     speech.ondblclick=e=>{if(reading)return;e.stopPropagation();speech.contentEditable='plaintext-only';speech.focus();};
